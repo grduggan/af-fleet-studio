@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "af-fleet-studio",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/preview/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SITE_STUDIO",
+        "class_name": "SiteStudioDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["SiteStudioDO"]
+    }
+  ],
+  "vars": {
+    "APP_NAME": "FleetStudio",
+    "DEFAULT_MODEL": "gemini-2.5-flash",
+    "MAX_SESSION_USD": "0.50",
+    "MAX_DAILY_USD": "2.00"
+  }
+}
