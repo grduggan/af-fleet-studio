@@ -142,9 +142,9 @@ async function handleApiRequest(request: Request, env: WorkerEnv, url: URL): Pro
     });
   }
 
-  // Passcode login endpoint
+  // Passcode login endpoint (case-insensitive constant-time match)
   if (path === "/api/auth/login" && method === "POST") {
-    const expected = env.FLEET_ACCESS_CODE?.trim();
+    const expected = env.FLEET_ACCESS_CODE?.trim().toLowerCase();
     if (!expected) {
       return jsonResponse({ ok: true, mode: "open-dev" });
     }
@@ -154,7 +154,7 @@ async function handleApiRequest(request: Request, env: WorkerEnv, url: URL): Pro
     } catch {
       return errorResponse("Invalid JSON body.", 400);
     }
-    const candidate = typeof body.passcode === "string" ? body.passcode.trim() : "";
+    const candidate = typeof body.passcode === "string" ? body.passcode.trim().toLowerCase() : "";
     if (!candidate || !(await timingSafeStringEqual(candidate, expected))) {
       return errorResponse("Incorrect studio access code.", 401);
     }

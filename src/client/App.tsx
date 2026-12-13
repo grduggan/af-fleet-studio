@@ -37,7 +37,6 @@ export function App() {
   const [showPasscode, setShowPasscode] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
-  const passcodeInputRef = useRef<HTMLInputElement | null>(null);
 
   const [sites, setSites] = useState<SiteConfig[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>("squatchart");
@@ -267,11 +266,13 @@ export function App() {
             </label>
             <div className="password-field">
               <input
-                ref={passcodeInputRef}
                 id="passcode"
                 type={showPasscode ? "text" : "password"}
                 inputMode="text"
                 autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="Enter family studio code"
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
@@ -283,10 +284,10 @@ export function App() {
                   <button
                     type="button"
                     className="pw-action-btn"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       setPasscode("");
                       setAuthError(null);
-                      passcodeInputRef.current?.focus();
                     }}
                     aria-label="Clear access code"
                     title="Clear"
@@ -297,6 +298,7 @@ export function App() {
                 <button
                   type="button"
                   className="pw-action-btn"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPasscode((prev) => !prev)}
                   aria-label={showPasscode ? "Hide access code" : "Show access code"}
                   title={showPasscode ? "Hide code" : "Show code"}

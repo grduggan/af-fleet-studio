@@ -67,6 +67,26 @@ describe("Worker Auth & Session Security", () => {
     expect(await verifySessionToken(`${token}tampered`, secret)).toBe(false);
   });
 
+  it("matches studio access code case-insensitively while still rejecting wrong codes", async () => {
+    const lowerReq = new Request("https://af-fleet-studio.unclesquatch.workers.dev/api/sites", {
+      headers: { Authorization: "Bearer terrapin-moon-072069" },
+    });
+    const okLower = await resolveAuth(lowerReq, { FLEET_ACCESS_CODE: "Terrapin-Moon-072069" });
+    expect(okLower.authenticated).toBe(true);
+
+    const upperReq = new Request("https://af-fleet-studio.unclesquatch.workers.dev/api/sites", {
+      headers: { Authorization: "Bearer TERRAPIN-MOON-072069" },
+    });
+    const okUpper = await resolveAuth(upperReq, { FLEET_ACCESS_CODE: "Terrapin-Moon-072069" });
+    expect(okUpper.authenticated).toBe(true);
+
+    const badReq = new Request("https://af-fleet-studio.unclesquatch.workers.dev/api/sites", {
+      headers: { Authorization: "Bearer tarapin-moon-072069" },
+    });
+    const denied = await resolveAuth(badReq, { FLEET_ACCESS_CODE: "Terrapin-Moon-072069" });
+    expect(denied.authenticated).toBe(false);
+  });
+
   it("rejects spoofed Cf-Access-Authenticated-User-Email header without verified JWT", async () => {
     const spoofedReq = new Request("https://af-fleet-studio.unclesquatch.workers.dev/api/sites", {
       headers: { "Cf-Access-Authenticated-User-Email": "attacker@example.com" },

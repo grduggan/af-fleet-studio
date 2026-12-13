@@ -234,12 +234,12 @@ export async function resolveAuth(
     }
   }
 
-  // 2. Passcode mode (Worker secret FLEET_ACCESS_CODE) — fail-closed if Access was absent/invalid
-  const accessCode = env.FLEET_ACCESS_CODE?.trim();
+  // 2. Passcode mode (Worker secret FLEET_ACCESS_CODE, case-insensitive) — fail-closed if Access was absent/invalid
+  const accessCode = env.FLEET_ACCESS_CODE?.trim().toLowerCase();
   if (accessCode) {
     const authHeader = request.headers.get("Authorization");
     if (authHeader?.startsWith("Bearer ")) {
-      const candidate = authHeader.slice("Bearer ".length).trim();
+      const candidate = authHeader.slice("Bearer ".length).trim().toLowerCase();
       if (await timingSafeStringEqual(candidate, accessCode)) {
         return { authenticated: true, mode: "passcode", userLabel: "Studio Pilot" };
       }

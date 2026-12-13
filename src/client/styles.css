@@ -40,16 +40,21 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
 }
 
-/* Auth Gate */
+/* Auth Gate — top-anchored stable layout so iOS keyboard & input type toggles NEVER bounce the card */
 .auth-shell {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: calc(24px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: calc(clamp(32px, 12svh, 110px) + var(--safe-top)) 20px calc(32px + var(--safe-bottom));
   background: radial-gradient(circle at top, #221c14 0%, var(--bg) 62%);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: auto;
 }
 
