@@ -34,8 +34,10 @@ function formatTime(iso: string): string {
 export function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [passcode, setPasscode] = useState("");
+  const [showPasscode, setShowPasscode] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const passcodeInputRef = useRef<HTMLInputElement | null>(null);
 
   const [sites, setSites] = useState<SiteConfig[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>("squatchart");
@@ -242,7 +244,18 @@ export function App() {
     return (
       <main className="auth-shell">
         <div className="auth-card">
-          <div className="brand-pill">APP FOUNDRY · WEB-FLEET</div>
+          <div className="auth-card-top">
+            <div className="brand-pill">APP FOUNDRY · WEB-FLEET</div>
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={() => window.location.reload()}
+              aria-label="Refresh app"
+              title="Refresh app"
+            >
+              ↻
+            </button>
+          </div>
           <h1>FleetStudio</h1>
           <p className="muted">
             Talk to Lumi — your Art Director &amp; Graphic Designer — to refine and preview your
@@ -252,17 +265,57 @@ export function App() {
             <label htmlFor="passcode" className="field-label">
               Studio Access Code
             </label>
-            <input
-              id="passcode"
-              type="password"
-              inputMode="text"
-              autoComplete="current-password"
-              placeholder="Enter family studio code"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              className="text-input"
-              required
-            />
+            <div className="password-field">
+              <input
+                ref={passcodeInputRef}
+                id="passcode"
+                type={showPasscode ? "text" : "password"}
+                inputMode="text"
+                autoComplete="current-password"
+                placeholder="Enter family studio code"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                className="text-input password-input"
+                required
+              />
+              <div className="password-actions">
+                {passcode.length > 0 && (
+                  <button
+                    type="button"
+                    className="pw-action-btn"
+                    onClick={() => {
+                      setPasscode("");
+                      setAuthError(null);
+                      passcodeInputRef.current?.focus();
+                    }}
+                    aria-label="Clear access code"
+                    title="Clear"
+                  >
+                    ×
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="pw-action-btn"
+                  onClick={() => setShowPasscode((prev) => !prev)}
+                  aria-label={showPasscode ? "Hide access code" : "Show access code"}
+                  title={showPasscode ? "Hide code" : "Show code"}
+                >
+                  {showPasscode ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
             {authError && <p className="inline-error">{authError}</p>}
             <button type="submit" className="btn btn-primary" disabled={authBusy}>
               {authBusy ? "Unlocking…" : "Enter Studio"}
@@ -319,6 +372,15 @@ export function App() {
             title="Pull latest live version from Cloudflare"
           >
             {syncingLive ? "Syncing…" : "Sync Live"}
+          </button>
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={() => window.location.reload()}
+            aria-label="Refresh app"
+            title="Refresh app"
+          >
+            ↻
           </button>
         </div>
       </header>
