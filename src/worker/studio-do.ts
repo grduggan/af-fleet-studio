@@ -394,7 +394,7 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
       this.ctx.storage.sql.exec(
         "INSERT INTO messages (id, role, content, questions_json, notes_json, model_used, cost_usd, created_at) VALUES (?, 'assistant', ?, ?, ?, NULL, 0, ?)",
         crypto.randomUUID(),
-        `Welcome to FleetStudio! I'm synced with the live ${site.domain} site and have your Art Director & Graphic Designer guardrails loaded. Tell me what you'd like to refine or change — we'll talk it through, batch everything cleanly, and only build a preview when you say go.`,
+        `Hi, I'm Lumi — your Art Director, Graphic Designer, and Web Builder. I'm synced with the live ${site.domain} site and ready to help. Tell me what you'd like to refine or change — we'll talk it through, batch everything cleanly, and only build a preview when you say go.`,
         JSON.stringify([
           "Is there a specific section, headline, or photo you want to adjust first?",
           "Are we tweaking copy & flow, or looking for a fresh visual layout shift?",
@@ -451,7 +451,7 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
     const apiKey = this.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
       throw new Error(
-        "GEMINI_API_KEY is not configured yet on this Cloudflare Worker. Add it via Cloudflare Secrets (wrangler secret put GEMINI_API_KEY) to enable live Intake LUMI."
+        "GEMINI_API_KEY is not configured yet on this Cloudflare Worker. Add it via Cloudflare Secrets (wrangler secret put GEMINI_API_KEY) to enable Lumi."
       );
     }
 
@@ -533,7 +533,7 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
     const site = this.requireSite(slug);
     const batch = this.getBatch();
     if (batch.length === 0) {
-      throw new Error("Your Change Batch is empty. Discuss at least one edit with Intake LUMI first.");
+      throw new Error("Your Change Batch is empty. Discuss at least one edit with Lumi first.");
     }
 
     const apiKey = this.env.GEMINI_API_KEY?.trim();

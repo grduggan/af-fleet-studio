@@ -1,7 +1,7 @@
 {
   "name": "FleetStudio — Web-Fleet Site Editor",
   "short_name": "FleetStudio",
-  "description": "Talk to Intake LUMI and your Art Director to refine and preview your Cloudflare web-fleet sites in token-aware batches.",
+  "description": "Talk to Lumi — your Art Director & Graphic Designer — to refine and preview your Cloudflare web-fleet sites in token-aware batches.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#11100e",

@@ -144,7 +144,7 @@ export function App() {
       saveDraftLocally(selectedSlug, "");
       setStudio((prev) => (prev ? { ...prev, ...updated } : prev));
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : "Intake LUMI encountered an error.");
+      setErrorBanner(err instanceof Error ? err.message : "Lumi encountered an error.");
     } finally {
       setSendingChat(false);
     }
@@ -245,7 +245,8 @@ export function App() {
           <div className="brand-pill">APP FOUNDRY · WEB-FLEET</div>
           <h1>FleetStudio</h1>
           <p className="muted">
-            Talk to Intake LUMI and your Art Director to refine and preview your Cloudflare sites.
+            Talk to Lumi — your Art Director &amp; Graphic Designer — to refine and preview your
+            Cloudflare sites.
           </p>
           <form onSubmit={handleLogin} className="auth-form">
             <label htmlFor="passcode" className="field-label">
@@ -326,7 +327,7 @@ export function App() {
       {studio && !studio.aiConfigured && (
         <div className="banner banner-warn">
           <strong>Gemini API Key Pending:</strong> Preview &amp; site sync are live right now. Add{" "}
-          <code>GEMINI_API_KEY</code> in Cloudflare Worker Secrets to activate Intake LUMI &amp;
+          <code>GEMINI_API_KEY</code> in Cloudflare Worker Secrets to activate Lumi &amp;
           Batch Builds.
         </div>
       )}
@@ -430,7 +431,7 @@ export function App() {
         {/* STUDIO CONTROL PANE (Talk | Batch | History) */}
         <section
           className={`pane pane-studio ${activeTab !== "preview" ? "is-active-mobile" : ""}`}
-          aria-label="Intake LUMI and Batch Controls"
+          aria-label="Talk to Lumi and Batch Controls"
         >
           {/* Desktop sub-tabs */}
           <div className="desktop-subtabs" role="tablist">
@@ -441,7 +442,7 @@ export function App() {
               className={activeTab === "talk" || activeTab === "preview" ? "active" : ""}
               onClick={() => setActiveTab("talk")}
             >
-              Talk to LUMI
+              Talk to Lumi
             </button>
             <button
               type="button"
@@ -470,7 +471,7 @@ export function App() {
                 {studio?.messages.map((msg) => (
                   <article key={msg.id} className={`msg msg-${msg.role}`}>
                     <div className="msg-meta">
-                      <span>{msg.role === "user" ? "You" : "Intake LUMI · Art Director"}</span>
+                      <span>{msg.role === "user" ? "You" : "Lumi"}</span>
                       <span>
                         {formatTime(msg.createdAt)}
                         {msg.costUsd && msg.costUsd > 0 ? ` · ${formatUsd(msg.costUsd)}` : ""}
@@ -509,7 +510,7 @@ export function App() {
                   <div className="msg msg-assistant msg-thinking">
                     {buildingPreview
                       ? "Building your batched preview & running Art Director safety checks…"
-                      : "Intake LUMI is reviewing your site & craft rules…"}
+                      : "Lumi is reviewing your site & design guardrails…"}
                   </div>
                 )}
                 <div ref={chatEndRef} />
@@ -591,7 +592,7 @@ export function App() {
 
               {!studio || studio.batch.length === 0 ? (
                 <div className="empty-card">
-                  No changes queued yet. Head to <strong>Talk</strong> and tell Intake LUMI what
+                  No changes queued yet. Head to <strong>Talk</strong> and tell Lumi what
                   you want refined on {studio?.site.domain ?? "your site"}.
                 </div>
               ) : (
