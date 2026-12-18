@@ -65,6 +65,72 @@ export function estimateCostUsd(model: AiModelTier, usage: TokenUsage): number {
   return Number((inputCost + outputCost).toFixed(6));
 }
 
+export function sanitizeBatchItems(raw: BatchItem[] | undefined): BatchItem[] {
+  if (!Array.isArray(raw)) return [];
+  const validAreas = new Set(["copy", "layout", "style", "media", "structure"]);
+  return raw
+    .filter((item) => item && typeof item.title === "string" && item.title.trim().length > 0)
+    .slice(0, 20)
+    .map((item, idx) => ({
+      id: item.id && item.id.trim() ? item.id.trim() : `item-${idx + 1}`,
+      title: item.title.trim(),
+      detail: typeof item.detail === "string" ? item.detail.trim() : "",
+      area: validAreas.has(item.area) ? item.area : "copy",
+      artDirectorNote:
+        typeof item.artDirectorNote === "string" && item.artDirectorNote.trim()
+          ? item.artDirectorNote.trim()
+          : undefined,
+    }));
+}
+
+export function normalizeIntakePayload(
+  raw: Partial<IntakeResponsePayload>,
+  fallbackReply = "Got it — let me clarify one quick detail before we build."
+): IntakeResponsePayload {
+  const updatedBatch = sanitizeBatchItems(raw.updatedBatch);
+  return {
+    reply: typeof raw.reply === "string" && raw.reply.trim() ? raw.reply.trim() : fallbackReply,
+    followUpQuestions: Array.isArray(raw.followUpQuestions)
+      ? raw.followUpQuestions.filter((q): q is string => typeof q === "string" && Boolean(q.trim())).slice(0, 4)
+      : [],
+    artDirectorNotes: Array.isArray(raw.artDirectorNotes)
+      ? raw.artDirectorNotes.filter((n): n is string => typeof n === "string" && Boolean(n.trim())).slice(0, 4)
+      : [],
+    updatedBatch,
+    readyToBuild: Boolean(raw.readyToBuild && updatedBatch.length > 0),
+  };
+}
+
+export function buildIntakeUserPrompt(input: IntakeInput): string {
+  const recentHistory = input.history
+    .slice(-12)
+    .map((m) => `${m.role === "user" ? "OWNER" : "LUMI"}: ${m.content}`)
+    .join("\n\n");
+
+  return [
+    `CURRENT SITE HTML (index.html):\n\`\`\`html\n${input.currentHtml}\n\`\`\``,
+    `\nCURRENT SITE CSS (styles.css):\n\`\`\`css\n${input.currentCss}\n\`\`\``,
+    `\nCURRENT CHANGE BATCH:\n${JSON.stringify(input.currentBatch, null, 2)}`,
+    recentHistory ? `\nCONVERSATION SO FAR:\n${recentHistory}` : "",
+    `\nNEW MESSAGE FROM SITE OWNER:\n${input.userMessage}`,
+  ].join("\n");
+}
+
+export function buildBatchUserPrompt(input: BuildBatchInput): string {
+  const recentHistory = input.history
+    .slice(-10)
+    .map((m) => `${m.role === "user" ? "OWNER" : "LUMI"}: ${m.content}`)
+    .join("\n\n");
+
+  return [
+    `APPROVED CHANGE BATCH TO IMPLEMENT:\n${JSON.stringify(input.batch, null, 2)}`,
+    recentHistory ? `\nCONTEXT FROM INTAKE DISCUSSION:\n${recentHistory}` : "",
+    `\nCURRENT SITE HTML (index.html):\n\`\`\`html\n${input.currentHtml}\n\`\`\``,
+    `\nCURRENT SITE CSS (styles.css):\n\`\`\`css\n${input.currentCss}\n\`\`\``,
+    `\nImplement EVERY item in the approved Change Batch cleanly and return the full updated index.html and styles.css.`,
+  ].join("\n");
+}
+
 export function buildIntakeSystemPrompt(site: SiteConfig): string {
   const paletteLines = Object.entries(site.brandGuide.palette)
     .map(([k, v]) => `- ${k}: ${v}`)

@@ -1,4 +1,5 @@
 import type { BatchItem, StudioStateResponse } from "../shared/types";
+import { isAiConfigured } from "./ai/selector";
 import {
   clearSessionCookie,
   createSessionCookie,
@@ -134,7 +135,7 @@ async function handleApiRequest(request: Request, env: WorkerEnv, url: URL): Pro
     return jsonResponse({
       ok: true,
       app: env.APP_NAME ?? "FleetStudio",
-      aiConfigured: Boolean(env.GEMINI_API_KEY?.trim()),
+      aiConfigured: isAiConfigured(env),
       authMode: auth.mode,
       authenticated: auth.authenticated,
       userLabel: auth.userLabel,
@@ -196,7 +197,7 @@ async function handleApiRequest(request: Request, env: WorkerEnv, url: URL): Pro
       const snap = await stub.ensureInitialized(site.slug);
       const response: StudioStateResponse = {
         site,
-        aiConfigured: Boolean(env.GEMINI_API_KEY?.trim()),
+        aiConfigured: isAiConfigured(env),
         authMode: auth.mode,
         userLabel: auth.userLabel,
         activeRevisionId: snap.activeRevisionId,

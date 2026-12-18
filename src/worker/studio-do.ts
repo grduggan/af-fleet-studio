@@ -8,7 +8,7 @@ import type {
   SiteConfig,
   ValidationReport,
 } from "../shared/types";
-import { GeminiAiEngine } from "./ai/gemini";
+import { createAiEngine } from "./ai/selector";
 import { getSiteConfig } from "./site-registry";
 import { validateSiteBuild } from "./validator";
 
@@ -20,6 +20,9 @@ export interface WorkerEnv {
   MAX_SESSION_USD?: string;
   MAX_DAILY_USD?: string;
   GEMINI_API_KEY?: string;
+  AI_PROVIDER?: string;
+  OLLAMA_BASE_URL?: string;
+  OLLAMA_MODEL?: string;
   FLEET_ACCESS_CODE?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
@@ -448,12 +451,7 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
       throw new Error("Message exceeds 4,000 character limit.");
     }
 
-    const apiKey = this.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
-      throw new Error(
-        "GEMINI_API_KEY is not configured yet on this Cloudflare Worker. Add it via Cloudflare Secrets (wrangler secret put GEMINI_API_KEY) to enable Lumi."
-      );
-    }
+    const engine = createAiEngine(this.env);
 
     this.assertWithinBudget();
     await this.ensureInitialized(slug);
@@ -477,7 +475,6 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
       userMsgTime
     );
 
-    const engine = new GeminiAiEngine(apiKey);
     const result = await engine.intakeTurn({
       site,
       currentHtml: activeRev.html,
@@ -536,12 +533,7 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
       throw new Error("Your Change Batch is empty. Discuss at least one edit with Lumi first.");
     }
 
-    const apiKey = this.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
-      throw new Error(
-        "GEMINI_API_KEY is not configured yet on this Cloudflare Worker. Add it via Cloudflare Secrets first."
-      );
-    }
+    const engine = createAiEngine(this.env);
 
     this.assertWithinBudget();
     await this.ensureInitialized(slug);
@@ -553,7 +545,6 @@ export class SiteStudioDO extends DurableObject<WorkerEnv> {
     }
 
     const model = normalizeModel(requestedModel, this.env.DEFAULT_MODEL);
-    const engine = new GeminiAiEngine(apiKey);
     const result = await engine.buildBatch({
       site,
       currentHtml: activeRev.html,

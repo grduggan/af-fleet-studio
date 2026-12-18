@@ -1,13 +1,15 @@
 import type {
   AiModelTier,
-  BatchItem,
   BuildBatchPayload,
   IntakeResponsePayload,
 } from "../../shared/types";
 import {
   buildBatchBuilderSystemPrompt,
+  buildBatchUserPrompt,
   buildIntakeSystemPrompt,
+  buildIntakeUserPrompt,
   estimateCostUsd,
+  normalizeIntakePayload,
   type AiEngine,
   type BuildBatchInput,
   type EngineResult,
@@ -78,24 +80,6 @@ const BUILD_BATCH_SCHEMA = {
   },
   required: ["summary", "artDirectorSignoff", "html", "css"],
 };
-
-function sanitizeBatchItems(raw: BatchItem[] | undefined): BatchItem[] {
-  if (!Array.isArray(raw)) return [];
-  const validAreas = new Set(["copy", "layout", "style", "media", "structure"]);
-  return raw
-    .filter((item) => item && typeof item.title === "string" && item.title.trim().length > 0)
-    .slice(0, 20)
-    .map((item, idx) => ({
-      id: item.id && item.id.trim() ? item.id.trim() : `item-${idx + 1}`,
-      title: item.title.trim(),
-      detail: typeof item.detail === "string" ? item.detail.trim() : "",
-      area: validAreas.has(item.area) ? item.area : "copy",
-      artDirectorNote:
-        typeof item.artDirectorNote === "string" && item.artDirectorNote.trim()
-          ? item.artDirectorNote.trim()
-          : undefined,
-    }));
-}
 
 export class GeminiAiEngine implements AiEngine {
   readonly providerName = "gemini";
@@ -176,18 +160,7 @@ export class GeminiAiEngine implements AiEngine {
   }
 
   async intakeTurn(input: IntakeInput): Promise<EngineResult<IntakeResponsePayload>> {
-    const recentHistory = input.history
-      .slice(-12)
-      .map((m) => `${m.role === "user" ? "OWNER" : "LUMI"}: ${m.content}`)
-      .join("\n\n");
-
-    const prompt = [
-      `CURRENT SITE HTML (index.html):\n\`\`\`html\n${input.currentHtml}\n\`\`\``,
-      `\nCURRENT SITE CSS (styles.css):\n\`\`\`css\n${input.currentCss}\n\`\`\``,
-      `\nCURRENT CHANGE BATCH:\n${JSON.stringify(input.currentBatch, null, 2)}`,
-      recentHistory ? `\nCONVERSATION SO FAR:\n${recentHistory}` : "",
-      `\nNEW MESSAGE FROM SITE OWNER:\n${input.userMessage}`,
-    ].join("\n");
+    const prompt = buildIntakeUserPrompt(input);
 
     const result = await this.callStructured<IntakeResponsePayload>(
       input.model,
@@ -197,34 +170,12 @@ export class GeminiAiEngine implements AiEngine {
       4096
     );
 
-    result.data = {
-      reply: result.data.reply?.trim() || "Got it — let me clarify one quick detail before we build.",
-      followUpQuestions: Array.isArray(result.data.followUpQuestions)
-        ? result.data.followUpQuestions.filter((q) => typeof q === "string" && q.trim()).slice(0, 4)
-        : [],
-      artDirectorNotes: Array.isArray(result.data.artDirectorNotes)
-        ? result.data.artDirectorNotes.filter((n) => typeof n === "string" && n.trim()).slice(0, 4)
-        : [],
-      updatedBatch: sanitizeBatchItems(result.data.updatedBatch),
-      readyToBuild: Boolean(result.data.readyToBuild && sanitizeBatchItems(result.data.updatedBatch).length > 0),
-    };
-
+    result.data = normalizeIntakePayload(result.data);
     return result;
   }
 
   async buildBatch(input: BuildBatchInput): Promise<EngineResult<BuildBatchPayload>> {
-    const recentHistory = input.history
-      .slice(-10)
-      .map((m) => `${m.role === "user" ? "OWNER" : "LUMI"}: ${m.content}`)
-      .join("\n\n");
-
-    const prompt = [
-      `APPROVED CHANGE BATCH TO IMPLEMENT:\n${JSON.stringify(input.batch, null, 2)}`,
-      recentHistory ? `\nCONTEXT FROM INTAKE DISCUSSION:\n${recentHistory}` : "",
-      `\nCURRENT SITE HTML (index.html):\n\`\`\`html\n${input.currentHtml}\n\`\`\``,
-      `\nCURRENT SITE CSS (styles.css):\n\`\`\`css\n${input.currentCss}\n\`\`\``,
-      `\nImplement EVERY item in the approved Change Batch cleanly and return the full updated index.html and styles.css.`,
-    ].join("\n");
+    const prompt = buildBatchUserPrompt(input);
 
     return this.callStructured<BuildBatchPayload>(
       input.model,
